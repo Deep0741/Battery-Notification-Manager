@@ -98,8 +98,9 @@ void main() {
       await pumpEventQueue();
 
       expect(fakeNotification.notifications.length, 1);
-      expect(fakeNotification.notifications.first['title'], 'Battery Charged');
+      expect(fakeNotification.notifications.first['title'], 'Battery Charged — 90%');
       expect(fakeNotification.notifications.first['body'], contains('90%'));
+      expect(fakeNotification.notifications.first['actions'], ['Snooze 10m', 'Dismiss']);
       expect(fakeSound.notificationSoundCount, 1);
       expect(batteryProvider.timeRemaining, isNotNull);
       expect(batteryProvider.warningStartTime, isNotNull);
@@ -203,6 +204,71 @@ void main() {
 
       expect(batteryProvider.isWarningActive, isTrue);
       expect(fakeSound.highIntensityAlertCount, greaterThanOrEqualTo(1));
+    });
+
+    test('snoozeWarning stops active warning, stops tray flashing, and sets snooze state', () async {
+      fakeBattery.level = 95;
+      fakeBattery.charging = true;
+
+      batteryProvider = BatteryProvider(
+        fakeBattery,
+        fakeNotification,
+        fakeSound,
+        fakeTray,
+        settingsProvider,
+        logProvider,
+      );
+
+      await pumpEventQueue();
+      await settingsProvider.setWarningDelay(0);
+      await pumpEventQueue();
+
+      expect(batteryProvider.isWarningActive, isTrue);
+      expect(fakeTray.isFlashing, isTrue);
+
+      batteryProvider.snoozeWarning(duration: const Duration(minutes: 10));
+
+      expect(batteryProvider.isWarningActive, isFalse);
+      expect(batteryProvider.isSnoozed, isTrue);
+      expect(batteryProvider.snoozeUntil, isNotNull);
+      expect(batteryProvider.warningStartTime, isNull);
+      expect(batteryProvider.timeRemaining, isNull);
+      expect(fakeTray.isFlashing, isFalse);
+      expect(fakeTray.isSnoozedMenu, isTrue);
+    });
+
+    test('dismissWarning stops active warning without re-triggering on next poll', () async {
+      fakeBattery.level = 95;
+      fakeBattery.charging = true;
+
+      batteryProvider = BatteryProvider(
+        fakeBattery,
+        fakeNotification,
+        fakeSound,
+        fakeTray,
+        settingsProvider,
+        logProvider,
+      );
+
+      await pumpEventQueue();
+      await settingsProvider.setWarningDelay(0);
+      await pumpEventQueue();
+
+      expect(batteryProvider.isWarningActive, isTrue);
+      final notificationCountBeforeDismiss = fakeNotification.notifications.length;
+
+      batteryProvider.dismissWarning();
+
+      expect(batteryProvider.isWarningActive, isFalse);
+      expect(batteryProvider.isSnoozed, isFalse);
+      expect(batteryProvider.warningStartTime, isNull);
+      expect(batteryProvider.timeRemaining, isNull);
+      expect(fakeTray.isFlashing, isFalse);
+
+      // Next poll while still charging at 95% should not re-trigger threshold notification
+      await batteryProvider.checkBatteryStatus();
+      expect(fakeNotification.notifications.length, notificationCountBeforeDismiss);
+      expect(batteryProvider.isWarningActive, isFalse);
     });
   });
 }

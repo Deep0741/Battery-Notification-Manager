@@ -24,6 +24,7 @@ void main() {
       expect(storageService.getHighIntensityAlert(), AppConstants.defaultHighIntensityAlert);
       expect(storageService.getEnableNotifications(), AppConstants.defaultEnableNotifications);
       expect(storageService.getFlashTrayIcon(), AppConstants.defaultFlashTrayIcon);
+      expect(storageService.getBringToFrontOnWarning(), AppConstants.defaultBringToFrontOnWarning);
       expect(storageService.getWarningDelay(), AppConstants.defaultWarningDelay);
       expect(storageService.getLogs(), isEmpty);
     });
@@ -51,6 +52,9 @@ void main() {
 
       await storageService.setFlashTrayIcon(false);
       expect(storageService.getFlashTrayIcon(), isFalse);
+
+      await storageService.setBringToFrontOnWarning(true);
+      expect(storageService.getBringToFrontOnWarning(), isTrue);
 
       await storageService.setWarningDelay(15);
       expect(storageService.getWarningDelay(), 15);

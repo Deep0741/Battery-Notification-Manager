@@ -56,7 +56,7 @@ class _LogsCardState extends State<LogsCard> {
     final warningColor = FluentTheme.warningColorFor(context);
 
     return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 220, maxHeight: 420),
+      constraints: const BoxConstraints(minHeight: 280, maxHeight: 420),
       child: Container(
         padding: const EdgeInsets.all(16.0),
         decoration: FluentTheme.cardDecoration(context),

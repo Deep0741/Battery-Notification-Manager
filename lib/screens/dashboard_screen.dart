@@ -130,19 +130,17 @@ class _DashboardScreenState extends State<DashboardScreen> with WindowListener {
                               ],
                             );
                           }
-                          return const IntrinsicHeight(
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Expanded(
-                                  child: SettingsCard(),
-                                ),
-                                SizedBox(width: 16),
-                                Expanded(
-                                  child: LogsCard(),
-                                ),
-                              ],
-                            ),
+                          return const Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: SettingsCard(),
+                              ),
+                              SizedBox(width: 16),
+                              Expanded(
+                                child: LogsCard(),
+                              ),
+                            ],
                           );
                         },
                       ),

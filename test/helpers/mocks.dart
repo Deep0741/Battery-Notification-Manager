@@ -45,12 +45,16 @@ class FakeNotificationService implements NotificationService {
     required String body,
     VoidCallback? onTap,
     bool silent = false,
+    List<String>? actions,
+    void Function(String action)? onAction,
   }) async {
     notifications.add({
       'title': title,
       'body': body,
       'onTap': onTap,
       'silent': silent,
+      'actions': actions,
+      'onAction': onAction,
     });
   }
 }
@@ -103,6 +107,9 @@ class FakeTrayService implements TrayService {
   String? lastReportedModeName;
   bool? lastReportedCharging;
   bool isPerformanceMenuChecked = false;
+  bool showAlertActionsMenu = false;
+  bool isSnoozedMenu = false;
+  String? lastStatusNote;
   bool isDestroyed = false;
 
   @override
@@ -117,18 +124,32 @@ class FakeTrayService implements TrayService {
     required VoidCallback onEnablePerformanceMode,
     required VoidCallback onDisablePerformanceMode,
     required VoidCallback onExitApp,
+    VoidCallback? onSnoozeWarning,
+    VoidCallback? onDismissWarning,
   }) async {}
 
   @override
-  Future<void> updateTooltip(int percentage, String modeName, bool isCharging) async {
+  Future<void> updateTooltip(
+    int percentage,
+    String modeName,
+    bool isCharging, {
+    String? statusNote,
+  }) async {
     lastReportedLevel = percentage;
     lastReportedModeName = modeName;
     lastReportedCharging = isCharging;
+    lastStatusNote = statusNote;
   }
 
   @override
-  void updateMenuState(bool isPerformanceMode) {
+  void updateMenuState(
+    bool isPerformanceMode, {
+    bool showAlertActions = false,
+    bool isSnoozed = false,
+  }) {
     isPerformanceMenuChecked = isPerformanceMode;
+    showAlertActionsMenu = showAlertActions;
+    isSnoozedMenu = isSnoozed;
   }
 
   @override
@@ -169,6 +190,7 @@ class FakeStorageService implements StorageService {
   bool highIntensityAlert = true;
   bool enableNotifications = true;
   bool flashTrayIcon = true;
+  bool bringToFrontOnWarning = false;
   int warningDelay = 5;
   List<LogEntry> logs = [];
 
@@ -221,6 +243,14 @@ class FakeStorageService implements StorageService {
   @override
   Future<void> setFlashTrayIcon(bool value) async {
     flashTrayIcon = value;
+  }
+
+  @override
+  bool getBringToFrontOnWarning() => bringToFrontOnWarning;
+
+  @override
+  Future<void> setBringToFrontOnWarning(bool value) async {
+    bringToFrontOnWarning = value;
   }
 
   @override

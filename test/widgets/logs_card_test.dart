@@ -49,10 +49,26 @@ void main() {
       expect(find.text('Battery reached 90%'), findsOneWidget);
       expect(find.text('Clear'), findsOneWidget);
 
-      // Tap clear
+      // Tap clear to open confirmation dialog
       await tester.tap(find.text('Clear'));
       await tester.pumpAndSettle();
 
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.text('Clear Event Logs?'), findsOneWidget);
+
+      // Cancel keeps logs intact
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('Recent Event Logs (2)'), findsOneWidget);
+
+      // Confirm clear removes logs
+      await tester.tap(find.text('Clear'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Clear'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AlertDialog), findsNothing);
       expect(find.text('Recent Event Logs (0)'), findsOneWidget);
       expect(find.text('No logs recorded yet.'), findsOneWidget);
     });

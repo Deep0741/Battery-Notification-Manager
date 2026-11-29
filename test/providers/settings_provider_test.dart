@@ -24,6 +24,7 @@ void main() {
       expect(settingsProvider.highIntensityAlert, isTrue);
       expect(settingsProvider.enableNotifications, isTrue);
       expect(settingsProvider.flashTrayIcon, isTrue);
+      expect(settingsProvider.bringToFrontOnWarning, isFalse);
       expect(settingsProvider.warningDelay, 5);
       expect(fakeTray.isPerformanceMenuChecked, isFalse);
     });
@@ -118,6 +119,19 @@ void main() {
 
       expect(settingsProvider.warningDelay, 15);
       expect(fakeStorage.warningDelay, 15);
+      expect(notified, isTrue);
+    });
+
+    test('setBringToFrontOnWarning updates storage and notifies listeners', () async {
+      bool notified = false;
+      settingsProvider.addListener(() {
+        notified = true;
+      });
+
+      await settingsProvider.setBringToFrontOnWarning(true);
+
+      expect(settingsProvider.bringToFrontOnWarning, isTrue);
+      expect(fakeStorage.bringToFrontOnWarning, isTrue);
       expect(notified, isTrue);
     });
   });
