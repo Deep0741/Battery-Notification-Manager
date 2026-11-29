@@ -30,9 +30,9 @@ extension BatteryHealthModeExtension on BatteryHealthMode {
   String get description {
     switch (this) {
       case BatteryHealthMode.batteryHealth:
-        return 'Notifies at 80% to protect long-term battery lifespan. Warning triggers after 5 minutes.';
+        return 'Notifies at 80% to protect long-term battery lifespan.';
       case BatteryHealthMode.balanced:
-        return 'Notifies at 90% for a balance between capacity and lifespan. Warning triggers after 5 minutes.';
+        return 'Notifies at 90% for a balance between capacity and lifespan.';
       case BatteryHealthMode.performance:
         return 'Disables alerts and limits. Optimized for plugged-in desktop usage and heavier workloads.';
     }

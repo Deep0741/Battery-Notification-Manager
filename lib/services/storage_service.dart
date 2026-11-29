@@ -77,6 +77,18 @@ class StorageService {
     await _prefs.setInt(AppConstants.keyWarningDelay, minutes);
   }
 
+  // --- Bring to Front on Warning ---
+  static const String _keyBringToFrontOnWarning = 'bring_to_front_on_warning';
+  static const bool _defaultBringToFrontOnWarning = false;
+
+  bool getBringToFrontOnWarning() {
+    return _prefs.getBool(_keyBringToFrontOnWarning) ?? _defaultBringToFrontOnWarning;
+  }
+
+  Future<void> setBringToFrontOnWarning(bool value) async {
+    await _prefs.setBool(_keyBringToFrontOnWarning, value);
+  }
+
   // --- Event Logs ---
   List<LogEntry> getLogs() {
     final list = _prefs.getStringList(AppConstants.keyLogs);

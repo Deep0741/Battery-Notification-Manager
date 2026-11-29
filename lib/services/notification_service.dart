@@ -25,6 +25,8 @@ class NotificationService {
     required String body,
     VoidCallback? onTap,
     bool silent = false,
+    List<String>? actions,
+    void Function(String action)? onAction,
   }) async {
     if (!Platform.isWindows || !_isInitialized) return;
 
@@ -33,10 +35,21 @@ class NotificationService {
         title: title,
         body: body,
         silent: silent, // If true, Windows won't play its default notification sound
+        actions: actions
+            ?.map((text) => LocalNotificationAction(text: text))
+            .toList(),
       );
 
       if (onTap != null) {
         notification.onClick = onTap;
+      }
+
+      if (onAction != null && actions != null && actions.isNotEmpty) {
+        notification.onClickAction = (int actionIndex) {
+          if (actionIndex >= 0 && actionIndex < actions.length) {
+            onAction(actions[actionIndex]);
+          }
+        };
       }
 
       await notification.show();

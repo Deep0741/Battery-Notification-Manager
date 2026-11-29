@@ -8,16 +8,23 @@ class TrayService with TrayListener {
   VoidCallback? _onOpenDashboard;
   VoidCallback? _onEnablePerformanceMode;
   VoidCallback? _onDisablePerformanceMode;
+  VoidCallback? _onSnoozeWarning;
+  VoidCallback? _onDismissWarning;
   VoidCallback? _onExitApp;
 
   bool _isInitialized = false;
   Timer? _flashTimer;
   bool _isFlashOn = false;
   bool _isFlashing = false;
+  bool _isPerformanceMode = false;
+  bool _showAlertActions = false;
+  bool _isSnoozed = false;
 
   // Paths to icons
   static const String _normalIconPath = 'assets/app_icon.ico';
   static const String _alertIconPath = 'assets/app_icon_alert.ico';
+  String? _cachedNormalIconPath;
+  String? _cachedAlertIconPath;
   
   // Windows-specific resource path fallback
   static const String _winIconPath = 'windows/runner/resources/app_icon.ico';
@@ -26,6 +33,8 @@ class TrayService with TrayListener {
     required VoidCallback onOpenDashboard,
     required VoidCallback onEnablePerformanceMode,
     required VoidCallback onDisablePerformanceMode,
+    VoidCallback? onSnoozeWarning,
+    VoidCallback? onDismissWarning,
     required VoidCallback onExitApp,
   }) async {
     if (!Platform.isWindows) return;
@@ -33,6 +42,8 @@ class TrayService with TrayListener {
     _onOpenDashboard = onOpenDashboard;
     _onEnablePerformanceMode = onEnablePerformanceMode;
     _onDisablePerformanceMode = onDisablePerformanceMode;
+    _onSnoozeWarning = onSnoozeWarning;
+    _onDismissWarning = onDismissWarning;
     _onExitApp = onExitApp;
 
     try {
@@ -40,18 +51,37 @@ class TrayService with TrayListener {
         trayManager.addListener(this);
         _isInitialized = true;
       }
+
+      // Pre-resolve and cache icon paths once to avoid disk I/O in timers
+      _cachedNormalIconPath ??= resolveIconPath(_normalIconPath);
+      _cachedAlertIconPath ??= resolveIconPath(_alertIconPath);
       
-      // Set the initial icon using robust path resolution
+      // Set the initial icon using cached path
       await _setIcon(_normalIconPath);
 
       // Create context menu
-      await _updateContextMenu(isPerformanceMode: false);
+      await _updateContextMenu(
+        isPerformanceMode: _isPerformanceMode,
+        showAlertActions: _showAlertActions,
+        isSnoozed: _isSnoozed,
+      );
     } catch (e) {
       debugPrint('Error initializing tray: $e');
     }
   }
 
-  String? resolveNormalIconPath() => resolveIconPath(_normalIconPath);
+  String? resolveNormalIconPath() =>
+      _cachedNormalIconPath ??= resolveIconPath(_normalIconPath);
+
+  String? _getCachedOrResolveIconPath(String path) {
+    if (path == _normalIconPath) {
+      return _cachedNormalIconPath ??= resolveIconPath(_normalIconPath);
+    }
+    if (path == _alertIconPath) {
+      return _cachedAlertIconPath ??= resolveIconPath(_alertIconPath);
+    }
+    return resolveIconPath(path);
+  }
 
   String? resolveIconPath(String path) {
     try {
@@ -84,58 +114,96 @@ class TrayService with TrayListener {
 
   Future<void> _setIcon(String path) async {
     try {
-      final resolved = resolveIconPath(path);
-      if (resolved != null) {
-        await trayManager.setIcon(resolved);
-      } else {
-        await trayManager.setIcon(path);
-      }
+      final resolved = _getCachedOrResolveIconPath(path);
+      await _setResolvedIcon(resolved ?? path);
     } catch (e) {
       debugPrint('Error setting tray icon: $e');
     }
   }
 
-  Future<void> updateTooltip(int percentage, String modeName, bool isCharging) async {
+  Future<void> _setResolvedIcon(String resolvedPath) async {
+    try {
+      await trayManager.setIcon(resolvedPath);
+    } catch (e) {
+      debugPrint('Error setting tray icon: $e');
+    }
+  }
+
+  Future<void> updateTooltip(
+    int percentage,
+    String modeName,
+    bool isCharging, {
+    String? statusNote,
+  }) async {
     if (!Platform.isWindows) return;
     try {
       final status = isCharging ? 'Charging' : 'Discharging';
-      final tooltip = 'Battery: $percentage% ($status)\nMode: $modeName';
-      await trayManager.setToolTip(tooltip);
+      final buffer = StringBuffer('Battery: $percentage% ($status)\nMode: $modeName');
+      if (statusNote != null && statusNote.isNotEmpty) {
+        buffer.write('\n$statusNote');
+      }
+      await trayManager.setToolTip(buffer.toString());
     } catch (e) {
       debugPrint('Error setting tray tooltip: $e');
     }
   }
 
-  Future<void> _updateContextMenu({required bool isPerformanceMode}) async {
+  Future<void> _updateContextMenu({
+    required bool isPerformanceMode,
+    bool showAlertActions = false,
+    bool isSnoozed = false,
+  }) async {
     try {
-      final menu = Menu(
-        items: [
+      final items = <MenuItem>[
+        MenuItem(
+          key: 'open_dashboard',
+          label: 'Open Dashboard',
+        ),
+        MenuItem.separator(),
+        if (showAlertActions) ...[
           MenuItem(
-            key: 'open_dashboard',
-            label: 'Open Dashboard',
+            key: 'snooze_warning',
+            label: isSnoozed ? 'Alerts Snoozed (10m)' : 'Snooze Alerts (10m)',
+            disabled: isSnoozed,
+          ),
+          MenuItem(
+            key: 'dismiss_warning',
+            label: 'Dismiss Warning',
           ),
           MenuItem.separator(),
-          MenuItem.checkbox(
-            key: 'enable_perf',
-            label: 'Performance Mode Active',
-            checked: isPerformanceMode,
-          ),
-          MenuItem.separator(),
-          MenuItem(
-            key: 'exit_app',
-            label: 'Exit',
-          ),
         ],
-      );
+        MenuItem.checkbox(
+          key: 'enable_perf',
+          label: 'Performance Mode Active',
+          checked: isPerformanceMode,
+        ),
+        MenuItem.separator(),
+        MenuItem(
+          key: 'exit_app',
+          label: 'Exit',
+        ),
+      ];
+      final menu = Menu(items: items);
       await trayManager.setContextMenu(menu);
     } catch (e) {
       debugPrint('Error updating tray menu: $e');
     }
   }
 
-  void updateMenuState(bool isPerformanceMode) {
+  void updateMenuState(
+    bool isPerformanceMode, {
+    bool showAlertActions = false,
+    bool isSnoozed = false,
+  }) {
     if (!Platform.isWindows) return;
-    _updateContextMenu(isPerformanceMode: isPerformanceMode);
+    _isPerformanceMode = isPerformanceMode;
+    _showAlertActions = showAlertActions;
+    _isSnoozed = isSnoozed;
+    _updateContextMenu(
+      isPerformanceMode: isPerformanceMode,
+      showAlertActions: showAlertActions,
+      isSnoozed: isSnoozed,
+    );
   }
 
   // --- Flashing Tray Icon ---
@@ -144,6 +212,12 @@ class TrayService with TrayListener {
     _isFlashing = true;
     _isFlashOn = false;
 
+    // Resolve once before starting the periodic timer so the 500ms tick does zero disk I/O.
+    final normalPath = _cachedNormalIconPath ??=
+        resolveIconPath(_normalIconPath) ?? _normalIconPath;
+    final alertPath = _cachedAlertIconPath ??=
+        resolveIconPath(_alertIconPath) ?? normalPath;
+
     _flashTimer?.cancel();
     _flashTimer = Timer.periodic(const Duration(milliseconds: 500), (timer) async {
       if (!_isFlashing) {
@@ -151,7 +225,7 @@ class TrayService with TrayListener {
         return;
       }
       _isFlashOn = !_isFlashOn;
-      await _setIcon(_isFlashOn ? _alertIconPath : _normalIconPath);
+      await _setResolvedIcon(_isFlashOn ? alertPath : normalPath);
     });
   }
 
@@ -183,15 +257,30 @@ class TrayService with TrayListener {
         _restoreWindow();
         _onOpenDashboard?.call();
         break;
+      case 'snooze_warning':
+        _onSnoozeWarning?.call();
+        break;
+      case 'dismiss_warning':
+        _onDismissWarning?.call();
+        break;
       case 'enable_perf':
         // Toggle performance mode from tray
         final isChecked = menuItem.checked ?? false;
+        _isPerformanceMode = !isChecked;
         if (isChecked) {
           _onDisablePerformanceMode?.call();
-          _updateContextMenu(isPerformanceMode: false);
+          _updateContextMenu(
+            isPerformanceMode: false,
+            showAlertActions: _showAlertActions,
+            isSnoozed: _isSnoozed,
+          );
         } else {
           _onEnablePerformanceMode?.call();
-          _updateContextMenu(isPerformanceMode: true);
+          _updateContextMenu(
+            isPerformanceMode: true,
+            showAlertActions: _showAlertActions,
+            isSnoozed: _isSnoozed,
+          );
         }
         break;
       case 'exit_app':

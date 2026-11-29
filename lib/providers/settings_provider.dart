@@ -17,6 +17,7 @@ class SettingsProvider with ChangeNotifier {
   late bool _enableNotifications;
   late bool _flashTrayIcon;
   late int _warningDelay;
+  late bool _bringToFrontOnWarning;
 
   SettingsProvider(this._storageService, this._startupService, this._trayService) {
     _loadSettings();
@@ -30,6 +31,7 @@ class SettingsProvider with ChangeNotifier {
   bool get enableNotifications => _enableNotifications;
   bool get flashTrayIcon => _flashTrayIcon;
   int get warningDelay => _warningDelay;
+  bool get bringToFrontOnWarning => _bringToFrontOnWarning;
 
   // Setters & Actions
   void _loadSettings() {
@@ -40,6 +42,7 @@ class SettingsProvider with ChangeNotifier {
     _enableNotifications = _storageService.getEnableNotifications();
     _flashTrayIcon = _storageService.getFlashTrayIcon();
     _warningDelay = _storageService.getWarningDelay();
+    _bringToFrontOnWarning = _storageService.getBringToFrontOnWarning();
     
     // Sync the tray menu state
     _trayService.updateMenuState(_selectedMode == BatteryHealthMode.performance);
@@ -89,6 +92,12 @@ class SettingsProvider with ChangeNotifier {
   Future<void> setWarningDelay(int minutes) async {
     _warningDelay = minutes;
     await _storageService.setWarningDelay(minutes);
+    notifyListeners();
+  }
+
+  Future<void> setBringToFrontOnWarning(bool value) async {
+    _bringToFrontOnWarning = value;
+    await _storageService.setBringToFrontOnWarning(value);
     notifyListeners();
   }
 
