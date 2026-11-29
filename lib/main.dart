@@ -71,6 +71,8 @@ void main(List<String> args) async {
       onDisablePerformanceMode: () {
         settingsProvider.setSelectedMode(BatteryHealthMode.balanced);
       },
+      onSnoozeWarning: () => batteryProvider.snoozeWarning(),
+      onDismissWarning: () => batteryProvider.dismissWarning(),
       onExitApp: () async {
         trayService.destroy();
         try {

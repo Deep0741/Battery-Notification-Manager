@@ -38,108 +38,176 @@ class _DashboardScreenState extends State<DashboardScreen> with WindowListener {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accentColor = FluentTheme.accentColorFor(context);
 
     return Scaffold(
       body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: isDark
-                ? [const Color(0xFF18181F), const Color(0xFF22242D)]
-                : [const Color(0xFFF3F3F7), const Color(0xFFEBEBF2)],
-          ),
-        ),
-        child: Column(
-          children: [
-            // Custom Fluent-style Window Header / Title Bar
-            DragToMoveArea(
-              child: Container(
-                height: 48,
-                padding: const EdgeInsets.only(left: 16.0, right: 4.0),
-                decoration: BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(
-                      color: isDark ? FluentTheme.darkBorder : FluentTheme.lightBorder,
-                      width: 0.5,
+        color: isDark ? FluentTheme.darkBackground : FluentTheme.lightBackground,
+        child: FocusTraversalGroup(
+          policy: OrderedTraversalPolicy(),
+          child: Column(
+            children: [
+              // Custom Fluent-style Window Header / Title Bar
+              DragToMoveArea(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Container(
+                    padding: const EdgeInsets.only(left: 16.0),
+                    decoration: BoxDecoration(
+                      border: Border(
+                        bottom: BorderSide(
+                          color: isDark ? FluentTheme.darkBorder : FluentTheme.lightBorder,
+                          width: 0.5,
+                        ),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.battery_saver_rounded,
+                          color: accentColor,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Battery Notification Manager',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 12,
+                              color: isDark ? FluentTheme.darkTextPrimary : FluentTheme.lightTextPrimary,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        // Fluent-style rectangular window caption buttons
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _WindowCaptionButton(
+                              icon: Icons.remove_rounded,
+                              tooltip: 'Minimize',
+                              onPressed: () => windowManager.minimize(),
+                            ),
+                            _WindowCaptionButton(
+                              icon: Icons.vertical_align_bottom_rounded,
+                              tooltip: 'Minimize to Tray',
+                              onPressed: () => windowManager.hide(),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
                 ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.battery_saver_rounded,
-                      color: FluentTheme.accentColor,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Battery Notification Manager',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 12,
-                        color: isDark ? Colors.white70 : Colors.black87,
+              ),
+
+              // Scrollable Main Content
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(20.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Battery Status Card
+                      const BatteryStatusCard(),
+                      const SizedBox(height: 20),
+
+                      // Battery Health Mode Cards
+                      const ModeSelectorCard(),
+                      const SizedBox(height: 20),
+
+                      // Settings and Logs: Responsive two-column or stacked
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          if (constraints.maxWidth < 760) {
+                            return const Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                SettingsCard(),
+                                SizedBox(height: 16),
+                                LogsCard(),
+                              ],
+                            );
+                          }
+                          return const IntrinsicHeight(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(
+                                  child: SettingsCard(),
+                                ),
+                                SizedBox(width: 16),
+                                Expanded(
+                                  child: LogsCard(),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
                       ),
-                    ),
-                    const Spacer(),
-                    // Native Window control replicas or space padding
-                    // Minimizes / Closes are handled by standard window buttons,
-                    // but we can provide custom window controls here if we hide standard ones.
-                    // Since we use standard window border, this space is just for dragging.
-                    Row(
-                      children: [
-                        IconButton(
-                          icon: const Icon(Icons.remove, size: 16),
-                          tooltip: 'Minimize',
-                          onPressed: () => windowManager.minimize(),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.close, size: 16),
-                          tooltip: 'Close to Tray',
-                          onPressed: () => windowManager.hide(),
-                        ),
-                      ],
-                    ),
-                  ],
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _WindowCaptionButton extends StatefulWidget {
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  const _WindowCaptionButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  @override
+  State<_WindowCaptionButton> createState() => _WindowCaptionButtonState();
+}
+
+class _WindowCaptionButtonState extends State<_WindowCaptionButton> {
+  bool _isHovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final hoverBg = isDark
+        ? Colors.white.withValues(alpha: 0.08)
+        : Colors.black.withValues(alpha: 0.06);
+
+    return Tooltip(
+      message: widget.tooltip,
+      child: Semantics(
+        button: true,
+        label: widget.tooltip,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          onEnter: (_) => setState(() => _isHovered = true),
+          onExit: (_) => setState(() => _isHovered = false),
+          child: Material(
+            color: _isHovered ? hoverBg : Colors.transparent,
+            child: InkWell(
+              onTap: widget.onPressed,
+              hoverColor: hoverBg,
+              child: SizedBox(
+                width: 46,
+                height: 48,
+                child: Icon(
+                  widget.icon,
+                  size: 16,
+                  color: isDark ? FluentTheme.darkTextPrimary : FluentTheme.lightTextPrimary,
                 ),
               ),
             ),
-
-            // Scrollable Main Content
-            const Expanded(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.all(20.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Battery Status Card
-                    BatteryStatusCard(),
-                    SizedBox(height: 20),
-
-                    // Battery Health Mode Cards
-                    ModeSelectorCard(),
-                    SizedBox(height: 20),
-
-                    // Settings and Logs Side-By-Side
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Settings Card (Left)
-                        Expanded(
-                          child: SettingsCard(),
-                        ),
-                        SizedBox(width: 16),
-                        // Logs Card (Right)
-                        Expanded(
-                          child: LogsCard(),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

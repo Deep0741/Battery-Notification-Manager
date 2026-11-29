@@ -24,52 +24,144 @@ class ModeSelectorCard extends StatelessWidget {
             ),
           ),
         ),
-        Row(
-          children: BatteryHealthMode.values.map((mode) {
-            final isSelected = mode == currentMode;
-            
-            // Icon mapping
-            IconData modeIcon;
-            Color iconColor;
-            switch (mode) {
-              case BatteryHealthMode.batteryHealth:
-                modeIcon = Icons.favorite_border_rounded;
-                iconColor = Colors.green;
-                break;
-              case BatteryHealthMode.balanced:
-                modeIcon = Icons.balance_rounded;
-                iconColor = FluentTheme.accentColor;
-                break;
-              case BatteryHealthMode.performance:
-                modeIcon = Icons.speed_rounded;
-                iconColor = Colors.orange;
-                break;
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final isNarrow = constraints.maxWidth < 680;
+            final cards = BatteryHealthMode.values.map((mode) {
+              return _buildModeCard(
+                context,
+                mode: mode,
+                isSelected: mode == currentMode,
+                onTap: () => settingsProvider.setSelectedMode(mode),
+              );
+            }).toList();
+
+            if (isNarrow) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < cards.length; i++) ...[
+                    if (i > 0) const SizedBox(height: 8),
+                    cards[i],
+                  ],
+                ],
+              );
             }
 
-            return Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4.0),
-                child: GestureDetector(
-                  onTap: () => settingsProvider.setSelectedMode(mode),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 16.0, horizontal: 12.0),
-                    height: 145,
-                    decoration: FluentTheme.fluentCardDecoration(context, isSelected: isSelected),
+            return IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < cards.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 8),
+                    Expanded(child: cards[i]),
+                  ],
+                ],
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildModeCard(
+    BuildContext context, {
+    required BatteryHealthMode mode,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    final accentColor = FluentTheme.accentColorFor(context);
+    final successColor = FluentTheme.successColorFor(context);
+    final warningColor = FluentTheme.warningColorFor(context);
+
+    final IconData modeIcon;
+    final Color iconColor;
+    final String thresholdBadge;
+    switch (mode) {
+      case BatteryHealthMode.batteryHealth:
+        modeIcon = Icons.favorite_border_rounded;
+        iconColor = successColor;
+        thresholdBadge = '80%';
+        break;
+      case BatteryHealthMode.balanced:
+        modeIcon = Icons.balance_rounded;
+        iconColor = accentColor;
+        thresholdBadge = '90%';
+        break;
+      case BatteryHealthMode.performance:
+        modeIcon = Icons.speed_rounded;
+        iconColor = warningColor;
+        thresholdBadge = 'No limit';
+        break;
+    }
+
+    return Tooltip(
+      message: 'Select ${mode.name} ($thresholdBadge)',
+      child: Semantics(
+        button: true,
+        selected: isSelected,
+        label: '${mode.name}, threshold $thresholdBadge. ${mode.description}',
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(8.0),
+            child: Ink(
+              decoration: FluentTheme.fluentCardDecoration(
+                context,
+                isSelected: isSelected,
+              ),
+              child: InkWell(
+                onTap: onTap,
+                borderRadius: BorderRadius.circular(8.0),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 145),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 16.0,
+                      horizontal: 12.0,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Icon(
-                              modeIcon,
-                              color: iconColor,
-                              size: 24,
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  modeIcon,
+                                  color: iconColor,
+                                  size: 24,
+                                ),
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: iconColor.withValues(alpha: 0.12),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Text(
+                                    thresholdBadge,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      color: iconColor,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                             if (isSelected)
-                              const Icon(
+                              Icon(
                                 Icons.check_circle,
-                                color: FluentTheme.accentColor,
+                                color: accentColor,
                                 size: 18,
                               ),
                           ],
@@ -83,25 +175,23 @@ class ModeSelectorCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        Expanded(
-                          child: Text(
-                            mode.description,
-                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              fontSize: 11,
-                            ),
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
+                        Text(
+                          mode.description,
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            fontSize: 12,
                           ),
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ],
                     ),
                   ),
                 ),
               ),
-            );
-          }).toList(),
+            ),
+          ),
         ),
-      ],
+      ),
     );
   }
 }
