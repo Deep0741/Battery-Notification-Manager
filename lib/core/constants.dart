@@ -10,6 +10,7 @@ class AppConstants {
   static const String keyEnableNotifications = 'enable_notifications';
   static const String keyHighIntensityAlert = 'high_intensity_alert';
   static const String keyFlashTrayIcon = 'flash_tray_icon';
+  static const String keyBringToFrontOnWarning = 'bring_to_front_on_warning';
   static const String keyWarningDelay = 'warning_delay_minutes';
   static const String keyLogs = 'application_logs';
 
@@ -20,9 +21,5 @@ class AppConstants {
   static const bool defaultHighIntensityAlert = true;
   static const bool defaultEnableNotifications = true;
   static const bool defaultFlashTrayIcon = true;
-
-  // Notification configuration
-  static const String notificationChannelId = 'battery_alerts';
-  static const String notificationChannelName = 'Battery Alerts';
-  static const String notificationChannelDesc = 'Alerts for battery status and charger disconnection warnings';
+  static const bool defaultBringToFrontOnWarning = false;
 }
