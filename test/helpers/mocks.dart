@@ -106,6 +106,12 @@ class FakeTrayService implements TrayService {
   bool isDestroyed = false;
 
   @override
+  String? resolveNormalIconPath() => 'assets/app_icon.ico';
+
+  @override
+  String? resolveIconPath(String path) => path;
+
+  @override
   Future<void> initTray({
     required VoidCallback onOpenDashboard,
     required VoidCallback onEnablePerformanceMode,

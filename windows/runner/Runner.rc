@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.example" "\0"
-            VALUE "FileDescription", "battery_notification_manager" "\0"
+            VALUE "CompanyName", "Deep0741" "\0"
+            VALUE "FileDescription", "Battery Notification Manager" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "battery_notification_manager" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 com.example. All rights reserved." "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 Deep0741. All rights reserved." "\0"
             VALUE "OriginalFilename", "battery_notification_manager.exe" "\0"
-            VALUE "ProductName", "battery_notification_manager" "\0"
+            VALUE "ProductName", "Battery Notification Manager" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

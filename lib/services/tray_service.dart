@@ -51,7 +51,9 @@ class TrayService with TrayListener {
     }
   }
 
-  String? _resolveIconPath(String path) {
+  String? resolveNormalIconPath() => resolveIconPath(_normalIconPath);
+
+  String? resolveIconPath(String path) {
     try {
       // 1. Direct file
       final f = File(path);
@@ -82,7 +84,7 @@ class TrayService with TrayListener {
 
   Future<void> _setIcon(String path) async {
     try {
-      final resolved = _resolveIconPath(path);
+      final resolved = resolveIconPath(path);
       if (resolved != null) {
         await trayManager.setIcon(resolved);
       } else {

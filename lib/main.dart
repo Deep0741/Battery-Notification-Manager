@@ -97,7 +97,15 @@ void main(List<String> args) async {
   );
 
   try {
+    final appIconPath = trayService.resolveNormalIconPath();
     await windowManager.waitUntilReadyToShow(windowOptions, () async {
+      if (appIconPath != null) {
+        try {
+          await windowManager.setIcon(appIconPath);
+        } catch (e) {
+          debugPrint('WindowManager setIcon error: $e');
+        }
+      }
       if (startMinimized) {
         await windowManager.hide();
         logProvider.addLog('Application launched minimized to system tray.', 'system');
