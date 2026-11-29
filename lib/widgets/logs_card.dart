@@ -23,10 +23,13 @@ class LogsCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Recent Event Logs (${logs.length})',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
+              Flexible(
+                child: Text(
+                  'Recent Event Logs (${logs.length})',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
               if (logs.isNotEmpty)
@@ -93,7 +96,7 @@ class LogsCard extends StatelessWidget {
                           decoration: BoxDecoration(
                             border: Border(
                               bottom: BorderSide(
-                                color: isDark ? FluentTheme.darkBorder.withOpacity(0.5) : FluentTheme.lightBorder.withOpacity(0.5),
+                                color: isDark ? FluentTheme.darkBorder.withValues(alpha: 0.5) : FluentTheme.lightBorder.withValues(alpha: 0.5),
                                 width: 0.5,
                               ),
                             ),

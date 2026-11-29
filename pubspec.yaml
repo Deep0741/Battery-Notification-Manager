@@ -34,9 +34,10 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
-  # Asset references for the tray icons
+  # Asset references for the tray icons and sounds
   assets:
     - assets/app_icon.png
     - assets/app_icon_alert.png
     - assets/app_icon.ico
     - assets/app_icon_alert.ico
+    - assets/sounds/high_alert.wav

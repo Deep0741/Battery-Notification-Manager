@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:io';
+import 'package:battery_plus/battery_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:window_manager/window_manager.dart';
 import '../models/battery_mode.dart';
@@ -31,6 +31,7 @@ class BatteryProvider with ChangeNotifier {
   Timer? _checkTimer;
   Timer? _uiTickTimer;
   Timer? _repeatWarningTimer;
+  StreamSubscription<BatteryState>? _batterySubscription;
 
   // Track previous states to avoid spamming logs
   bool? _prevChargingState;
@@ -61,9 +62,15 @@ class BatteryProvider with ChangeNotifier {
     await checkBatteryStatus();
 
     // Listen to charger state changes via stream (immediate response)
-    _batteryService.onBatteryStateChanged.listen((state) {
-      checkBatteryStatus();
-    });
+    _batterySubscription = _batteryService.onBatteryStateChanged.listen(
+      (state) {
+        checkBatteryStatus();
+      },
+      onError: (err) {
+        _logProvider.addLog('Battery state stream error: $err', 'warning');
+      },
+      cancelOnError: false,
+    );
 
     // Check battery every 30 seconds (periodic poll fallback)
     _checkTimer = Timer.periodic(const Duration(seconds: 30), (timer) {
@@ -93,74 +100,78 @@ class BatteryProvider with ChangeNotifier {
 
   /// Polls the battery and drives the warning logic.
   Future<void> checkBatteryStatus() async {
-    final level = await _batteryService.getBatteryLevel();
-    final charging = await _batteryService.getChargingStatus();
+    try {
+      final level = await _batteryService.getBatteryLevel();
+      final charging = await _batteryService.getChargingStatus();
 
-    _batteryLevel = level;
-    _isCharging = charging;
-    _lastUpdated = DateTime.now();
+      _batteryLevel = level;
+      _isCharging = charging;
+      _lastUpdated = DateTime.now();
 
-    final activeMode = _settingsProvider.selectedMode;
+      final activeMode = _settingsProvider.selectedMode;
 
-    // 1. Update Tooltip in System Tray
-    _trayService.updateTooltip(_batteryLevel, activeMode.name, _isCharging);
+      // 1. Update Tooltip in System Tray
+      _trayService.updateTooltip(_batteryLevel, activeMode.name, _isCharging);
 
-    // 2. Log changes in battery level or charging status
-    if (_prevChargingState != _isCharging) {
-      final msg = _isCharging ? 'Charger connected.' : 'Charger disconnected.';
-      _logProvider.addLog(msg, 'info');
-      _prevChargingState = _isCharging;
-    }
-    if (_prevBatteryLevel != _batteryLevel) {
-      if (_batteryLevel % 5 == 0 || _batteryLevel == activeMode.thresholdPercentage || _batteryLevel == 100) {
-        _logProvider.addLog('Battery percentage: $_batteryLevel%', 'info');
+      // 2. Log changes in battery level or charging status
+      if (_prevChargingState != _isCharging) {
+        final msg = _isCharging ? 'Charger connected.' : 'Charger disconnected.';
+        _logProvider.addLog(msg, 'info');
+        _prevChargingState = _isCharging;
       }
-      _prevBatteryLevel = _batteryLevel;
-    }
-
-    // 3. Performance Mode Bypass
-    if (activeMode == BatteryHealthMode.performance) {
-      _resetAlerts(silent: true);
-      notifyListeners();
-      return;
-    }
-
-    final threshold = activeMode.thresholdPercentage;
-
-    // 4. Charger is Disconnected - Reset Alerts
-    if (!_isCharging) {
-      _resetAlerts();
-      notifyListeners();
-      return;
-    }
-
-    // 5. Charger is Connected and Charging
-    if (_batteryLevel >= threshold) {
-      // Step A: Trigger First-Time Alert
-      if (!_hasNotifiedThreshold) {
-        _hasNotifiedThreshold = true;
-        _logProvider.addLog('Battery reached threshold level ($threshold% in ${activeMode.name}).', 'success');
-
-        if (_settingsProvider.enableNotifications) {
-          _notificationService.showNotification(
-            title: 'Battery Charged',
-            body: 'Battery has reached $threshold%. Please disconnect the charger to preserve battery health.',
-            onTap: _restoreAppWindow,
-          );
+      if (_prevBatteryLevel != _batteryLevel) {
+        if (_batteryLevel % 5 == 0 || _batteryLevel == activeMode.thresholdPercentage || _batteryLevel == 100) {
+          _logProvider.addLog('Battery percentage: $_batteryLevel%', 'info');
         }
-        if (_settingsProvider.enableSounds) {
-          _soundService.playNotificationSound();
-        }
-
-        // Start Countdown Warning Timer
-        _startWarningCountdown(_settingsProvider.warningDelay);
+        _prevBatteryLevel = _batteryLevel;
       }
-    } else {
-      // Charging but has dropped below the threshold percentage (e.g. heavy use)
-      _resetAlerts(silent: true);
-    }
 
-    notifyListeners();
+      // 3. Performance Mode Bypass
+      if (activeMode == BatteryHealthMode.performance) {
+        _resetAlerts(silent: true);
+        notifyListeners();
+        return;
+      }
+
+      final threshold = activeMode.thresholdPercentage;
+
+      // 4. Charger is Disconnected - Reset Alerts
+      if (!_isCharging) {
+        _resetAlerts();
+        notifyListeners();
+        return;
+      }
+
+      // 5. Charger is Connected and Charging
+      if (_batteryLevel >= threshold) {
+        // Step A: Trigger First-Time Alert
+        if (!_hasNotifiedThreshold) {
+          _hasNotifiedThreshold = true;
+          _logProvider.addLog('Battery reached threshold level ($threshold% in ${activeMode.name}).', 'success');
+
+          if (_settingsProvider.enableNotifications) {
+            _notificationService.showNotification(
+              title: 'Battery Charged',
+              body: 'Battery has reached $threshold%. Please disconnect the charger to preserve battery health.',
+              onTap: _restoreAppWindow,
+            );
+          }
+          if (_settingsProvider.enableSounds) {
+            _soundService.playNotificationSound();
+          }
+
+          // Start Countdown Warning Timer
+          _startWarningCountdown(_settingsProvider.warningDelay);
+        }
+      } else {
+        // Charging but has dropped below the threshold percentage (e.g. heavy use)
+        _resetAlerts(silent: true);
+      }
+
+      notifyListeners();
+    } catch (e) {
+      _logProvider.addLog('Error checking battery status: $e', 'warning');
+    }
   }
 
   void _startWarningCountdown(int initialDelayMinutes) {
@@ -225,7 +236,11 @@ class BatteryProvider with ChangeNotifier {
     }
 
     if (_settingsProvider.enableSounds) {
-      _soundService.playWarningSound();
+      if (_settingsProvider.highIntensityAlert) {
+        _soundService.playHighIntensityAlertSound();
+      } else {
+        _soundService.playWarningSound();
+      }
     }
 
     if (_settingsProvider.flashTrayIcon) {
@@ -269,6 +284,7 @@ class BatteryProvider with ChangeNotifier {
 
   @override
   void dispose() {
+    _batterySubscription?.cancel();
     _checkTimer?.cancel();
     _uiTickTimer?.cancel();
     _repeatWarningTimer?.cancel();

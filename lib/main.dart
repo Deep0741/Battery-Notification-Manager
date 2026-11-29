@@ -1,5 +1,4 @@
 // BACKUP OF LIB/MAIN.DART
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:window_manager/window_manager.dart';
@@ -20,21 +19,13 @@ import 'services/tray_service.dart';
 void main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // 1. Initialize Window Manager
-  await windowManager.ensureInitialized();
-
-  // Set window options
-  const windowOptions = WindowOptions(
-    size: Size(850, 680),
-    minimumSize: Size(800, 620),
-    center: true,
-    backgroundColor: Colors.transparent,
-    skipTaskbar: false,
-    titleBarStyle: TitleBarStyle.hidden, // Hides native bar to allow Fluent custom bar
-  );
-
-  // Prevent default window exit on clicking close (X)
-  await windowManager.setPreventClose(true);
+  // 1. Initialize Window Manager defensively
+  try {
+    await windowManager.ensureInitialized();
+    await windowManager.setPreventClose(true);
+  } catch (e) {
+    debugPrint('WindowManager setup error: $e');
+  }
 
   // 2. Instantiate Services
   final storageService = StorageService();
@@ -45,9 +36,13 @@ void main(List<String> args) async {
   final batteryService = BatteryService();
 
   // 3. Initialize Services in Sequence
-  await storageService.init();
-  await startupService.init();
-  await notificationService.init();
+  try {
+    await storageService.init();
+    await startupService.init();
+    await notificationService.init();
+  } catch (e) {
+    debugPrint('Service initialization error: $e');
+  }
 
   // 4. Initialize Providers
   final settingsProvider = SettingsProvider(storageService, startupService, trayService);
@@ -62,39 +57,58 @@ void main(List<String> args) async {
   );
 
   // 5. Initialize System Tray
-  await trayService.initTray(
-    onOpenDashboard: () async {
-      await windowManager.show();
-      await windowManager.focus();
-    },
-    onEnablePerformanceMode: () {
-      settingsProvider.setSelectedMode(BatteryHealthMode.performance);
-    },
-    onDisablePerformanceMode: () {
-      settingsProvider.setSelectedMode(BatteryHealthMode.balanced);
-    },
-    onExitApp: () async {
-      trayService.destroy();
-      await windowManager.destroy();
-    },
-  );
+  try {
+    await trayService.initTray(
+      onOpenDashboard: () async {
+        try {
+          await windowManager.show();
+          await windowManager.focus();
+        } catch (_) {}
+      },
+      onEnablePerformanceMode: () {
+        settingsProvider.setSelectedMode(BatteryHealthMode.performance);
+      },
+      onDisablePerformanceMode: () {
+        settingsProvider.setSelectedMode(BatteryHealthMode.balanced);
+      },
+      onExitApp: () async {
+        trayService.destroy();
+        try {
+          await windowManager.destroy();
+        } catch (_) {}
+      },
+    );
+  } catch (e) {
+    debugPrint('Tray initialization error: $e');
+  }
 
   // Log application startup
   logProvider.addLog('Battery Notification Manager started.', 'system');
 
   // 6. Launch Window or Keep Hidden if Started Minimized
   final startMinimized = args.contains('--minimized') || args.contains('-m');
-  
-  await windowManager.waitUntilReadyToShow(windowOptions, () async {
-    if (startMinimized) {
-      // Start hidden in tray
-      await windowManager.hide();
-      logProvider.addLog('Application launched minimized to system tray.', 'system');
-    } else {
-      await windowManager.show();
-      await windowManager.focus();
-    }
-  });
+  const windowOptions = WindowOptions(
+    size: Size(850, 680),
+    minimumSize: Size(800, 620),
+    center: true,
+    backgroundColor: Colors.transparent,
+    skipTaskbar: false,
+    titleBarStyle: TitleBarStyle.hidden, // Hides native bar to allow Fluent custom bar
+  );
+
+  try {
+    await windowManager.waitUntilReadyToShow(windowOptions, () async {
+      if (startMinimized) {
+        await windowManager.hide();
+        logProvider.addLog('Application launched minimized to system tray.', 'system');
+      } else {
+        await windowManager.show();
+        await windowManager.focus();
+      }
+    });
+  } catch (e) {
+    debugPrint('WindowManager show error: $e');
+  }
 
   runApp(
     MultiProvider(

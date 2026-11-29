@@ -13,6 +13,7 @@ class SettingsProvider with ChangeNotifier {
   late BatteryHealthMode _selectedMode;
   late bool _startWithWindows;
   late bool _enableSounds;
+  late bool _highIntensityAlert;
   late bool _enableNotifications;
   late bool _flashTrayIcon;
   late int _warningDelay;
@@ -25,6 +26,7 @@ class SettingsProvider with ChangeNotifier {
   BatteryHealthMode get selectedMode => _selectedMode;
   bool get startWithWindows => _startWithWindows;
   bool get enableSounds => _enableSounds;
+  bool get highIntensityAlert => _highIntensityAlert;
   bool get enableNotifications => _enableNotifications;
   bool get flashTrayIcon => _flashTrayIcon;
   int get warningDelay => _warningDelay;
@@ -34,6 +36,7 @@ class SettingsProvider with ChangeNotifier {
     _selectedMode = _storageService.getSelectedMode();
     _startWithWindows = _storageService.getStartWithWindows();
     _enableSounds = _storageService.getEnableSounds();
+    _highIntensityAlert = _storageService.getHighIntensityAlert();
     _enableNotifications = _storageService.getEnableNotifications();
     _flashTrayIcon = _storageService.getFlashTrayIcon();
     _warningDelay = _storageService.getWarningDelay();
@@ -62,6 +65,12 @@ class SettingsProvider with ChangeNotifier {
   Future<void> setEnableSounds(bool value) async {
     _enableSounds = value;
     await _storageService.setEnableSounds(value);
+    notifyListeners();
+  }
+
+  Future<void> setHighIntensityAlert(bool value) async {
+    _highIntensityAlert = value;
+    await _storageService.setHighIntensityAlert(value);
     notifyListeners();
   }
 

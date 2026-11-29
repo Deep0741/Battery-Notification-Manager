@@ -8,6 +8,7 @@ class AppConstants {
   static const String keyStartWithWindows = 'start_with_windows';
   static const String keyEnableSounds = 'enable_sounds';
   static const String keyEnableNotifications = 'enable_notifications';
+  static const String keyHighIntensityAlert = 'high_intensity_alert';
   static const String keyFlashTrayIcon = 'flash_tray_icon';
   static const String keyWarningDelay = 'warning_delay_minutes';
   static const String keyLogs = 'application_logs';
@@ -16,6 +17,7 @@ class AppConstants {
   static const int defaultWarningDelay = 5; // in minutes
   static const bool defaultStartWithWindows = false;
   static const bool defaultEnableSounds = true;
+  static const bool defaultHighIntensityAlert = true;
   static const bool defaultEnableNotifications = true;
   static const bool defaultFlashTrayIcon = true;
 

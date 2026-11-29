@@ -1,30 +1,76 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
+import 'package:provider/provider.dart';
 import 'package:battery_notification_manager/main.dart';
+import 'package:battery_notification_manager/providers/battery_provider.dart';
+import 'package:battery_notification_manager/providers/log_provider.dart';
+import 'package:battery_notification_manager/providers/settings_provider.dart';
+import 'helpers/mocks.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  TestWidgetsFlutterBinding.ensureInitialized();
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  late FakeBatteryService fakeBattery;
+  late FakeNotificationService fakeNotification;
+  late FakeSoundService fakeSound;
+  late FakeTrayService fakeTray;
+  late FakeStorageService fakeStorage;
+  late FakeStartupService fakeStartup;
+  late SettingsProvider settingsProvider;
+  late LogProvider logProvider;
+  late BatteryProvider batteryProvider;
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+  setUp(() {
+    fakeBattery = FakeBatteryService();
+    fakeNotification = FakeNotificationService();
+    fakeSound = FakeSoundService();
+    fakeTray = FakeTrayService();
+    fakeStorage = FakeStorageService();
+    fakeStartup = FakeStartupService();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    settingsProvider = SettingsProvider(fakeStorage, fakeStartup, fakeTray);
+    logProvider = LogProvider(fakeStorage);
+    batteryProvider = BatteryProvider(
+      fakeBattery,
+      fakeNotification,
+      fakeSound,
+      fakeTray,
+      settingsProvider,
+      logProvider,
+    );
+  });
+
+  tearDown(() {
+    fakeBattery.dispose();
+  });
+
+  testWidgets('App smoke test - launches and renders dashboard', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1024, 768);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: settingsProvider),
+          ChangeNotifierProvider.value(value: logProvider),
+          ChangeNotifierProvider.value(value: batteryProvider),
+        ],
+        child: const MyApp(),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
+    // Verify app title header exists
+    expect(find.text('Battery Notification Manager'), findsOneWidget);
+
+    // Verify key sections exist
+    expect(find.text('Battery Mode Selector'), findsOneWidget);
+    expect(find.text('Application Settings'), findsOneWidget);
+    expect(find.textContaining('Recent Event Logs'), findsOneWidget);
+
+    batteryProvider.dispose();
   });
 }

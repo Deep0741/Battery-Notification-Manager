@@ -37,7 +37,6 @@ class FluentTheme {
         primary: accentColor,
         secondary: accentColor,
         surface: lightSurface,
-        background: lightBackground,
         error: warningColor,
       ),
       fontFamily: 'Segoe UI',
@@ -83,7 +82,6 @@ class FluentTheme {
         primary: accentColor,
         secondary: accentColor,
         surface: darkSurface,
-        background: darkBackground,
         error: warningColor,
       ),
       fontFamily: 'Segoe UI',
@@ -122,7 +120,7 @@ class FluentTheme {
   static BoxDecoration cardDecoration(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return BoxDecoration(
-      color: isDark ? darkSurface : Colors.white.withOpacity(0.8),
+      color: isDark ? darkSurface : Colors.white.withValues(alpha: 0.8),
       border: Border.all(
         color: isDark ? darkBorder : lightBorder,
         width: 1.0,
@@ -130,7 +128,7 @@ class FluentTheme {
       borderRadius: BorderRadius.circular(8.0),
       boxShadow: [
         BoxShadow(
-          color: Colors.black.withOpacity(isDark ? 0.2 : 0.05),
+          color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.05),
           blurRadius: 10,
           offset: const Offset(0, 4),
         ),
@@ -143,7 +141,7 @@ class FluentTheme {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return BoxDecoration(
       color: isSelected
-          ? (isDark ? accentColor.withOpacity(0.1) : accentColor.withOpacity(0.08))
+          ? (isDark ? accentColor.withValues(alpha: 0.1) : accentColor.withValues(alpha: 0.08))
           : (isDark ? darkSurface : lightSurface),
       border: Border.all(
         color: isSelected
@@ -155,14 +153,14 @@ class FluentTheme {
       boxShadow: isSelected
           ? [
               BoxShadow(
-                color: accentColor.withOpacity(0.15),
+                color: accentColor.withValues(alpha: 0.15),
                 blurRadius: 8,
                 offset: const Offset(0, 2),
               ),
             ]
           : [
               BoxShadow(
-                color: Colors.black.withOpacity(isDark ? 0.15 : 0.03),
+                color: Colors.black.withValues(alpha: isDark ? 0.15 : 0.03),
                 blurRadius: 4,
                 offset: const Offset(0, 2),
               ),

@@ -1,7 +1,7 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/settings_provider.dart';
+import '../services/sound_service.dart';
 import '../models/battery_mode.dart';
 import '../core/theme.dart';
 
@@ -53,6 +53,42 @@ class SettingsCard extends StatelessWidget {
           ),
           const Divider(height: 16),
 
+          // High-Intensity Alert Sound
+          _buildSettingRow(
+            context,
+            icon: Icons.notification_important_rounded,
+            title: 'High-Intensity Alert Sound',
+            subtitle: 'Play urgent alarm when unplug threshold is exceeded',
+            control: Switch(
+              value: settingsProvider.highIntensityAlert,
+              onChanged: settingsProvider.enableSounds
+                  ? (val) => settingsProvider.setHighIntensityAlert(val)
+                  : null,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(left: 32.0, top: 2.0, bottom: 4.0),
+            child: OutlinedButton.icon(
+              onPressed: settingsProvider.enableSounds
+                  ? () {
+                      if (settingsProvider.highIntensityAlert) {
+                        SoundService().playHighIntensityAlertSound();
+                      } else {
+                        SoundService().playWarningSound();
+                      }
+                    }
+                  : null,
+              icon: const Icon(Icons.play_arrow_rounded, size: 16),
+              label: const Text('Test Alert Sound', style: TextStyle(fontSize: 12)),
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+            ),
+          ),
+          const Divider(height: 16),
+
           // Enable Notifications
           _buildSettingRow(
             context,
@@ -86,35 +122,40 @@ class SettingsCard extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.hourglass_bottom_rounded,
-                        size: 20,
-                        color: isPerformance ? Theme.of(context).disabledColor : FluentTheme.accentColor,
-                      ),
-                      const SizedBox(width: 12),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Custom Warning Delay',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w500,
-                              color: isPerformance ? Theme.of(context).disabledColor : null,
-                            ),
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.hourglass_bottom_rounded,
+                          size: 20,
+                          color: isPerformance ? Theme.of(context).disabledColor : FluentTheme.accentColor,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Custom Warning Delay',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w500,
+                                  color: isPerformance ? Theme.of(context).disabledColor : null,
+                                ),
+                              ),
+                              Text(
+                                'Time to disconnect charger before repeating alerts',
+                                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                  fontSize: 11,
+                                  color: isPerformance ? Theme.of(context).disabledColor : null,
+                                ),
+                              ),
+                            ],
                           ),
-                          Text(
-                            'Time to disconnect charger before repeating alerts',
-                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              fontSize: 11,
-                              color: isPerformance ? Theme.of(context).disabledColor : null,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                        ),
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: 8),
                   Text(
                     isPerformance ? 'N/A' : '${settingsProvider.warningDelay} min',
                     style: TextStyle(
@@ -132,8 +173,8 @@ class SettingsCard extends StatelessWidget {
                 divisions: 29,
                 activeColor: isPerformance ? Theme.of(context).disabledColor : FluentTheme.accentColor,
                 inactiveColor: isPerformance
-                    ? Theme.of(context).disabledColor.withOpacity(0.2)
-                    : FluentTheme.accentColor.withOpacity(0.2),
+                    ? Theme.of(context).disabledColor.withValues(alpha: 0.2)
+                    : FluentTheme.accentColor.withValues(alpha: 0.2),
                 onChanged: isPerformance
                     ? null
                     : (val) => settingsProvider.setWarningDelay(val.toInt()),
@@ -153,7 +194,7 @@ class SettingsCard extends StatelessWidget {
               ),
               style: OutlinedButton.styleFrom(
                 foregroundColor: Theme.of(context).colorScheme.error,
-                side: BorderSide(color: Theme.of(context).colorScheme.error.withOpacity(0.5)),
+                side: BorderSide(color: Theme.of(context).colorScheme.error.withValues(alpha: 0.5)),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(6.0),
                 ),

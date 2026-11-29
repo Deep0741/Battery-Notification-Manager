@@ -30,19 +30,13 @@ copy lib\main.dart.backup lib\main.dart /Y
 
 ---
 
-## Step 3: Set Up Assets and Icons
+## Step 3: Set Up Assets and Custom App Icons
 
-Create the `assets/` folder in the project root and copy the generated premium icons from the agent's workspace:
+The custom multi-resolution battery icons (`app_icon.ico`, `app_icon.png`, `app_icon_alert.ico`, `app_icon_alert.png`) and alert sound (`high_alert.wav`) are placed in `assets/`. Copy the icon to the native Windows runner resource folder:
 
 ```powershell
-# Create assets folder
-mkdir assets
-
-# Copy normal icon
-copy "C:\Users\Deep\.gemini\antigravity\brain\878b8c34-7474-448c-ae67-280871b6f355\app_icon_1782313865577.png" "assets\app_icon.png" /Y
-
-# Copy alert icon
-copy "C:\Users\Deep\.gemini\antigravity\brain\878b8c34-7474-448c-ae67-280871b6f355\app_icon_alert_1782313882179.png" "assets\app_icon_alert.png" /Y
+# Copy the custom multi-res battery icon to Windows runner resources
+copy assets\app_icon.ico windows\runner\resources\app_icon.ico /Y
 ```
 
 ---

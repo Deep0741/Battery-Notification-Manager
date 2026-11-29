@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:window_manager/window_manager.dart';
 import '../widgets/battery_status_card.dart';
 import '../widgets/mode_selector_card.dart';
 import '../widgets/settings_card.dart';
 import '../widgets/logs_card.dart';
-import '../providers/battery_provider.dart';
 import '../core/theme.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -39,7 +37,6 @@ class _DashboardScreenState extends State<DashboardScreen> with WindowListener {
 
   @override
   Widget build(BuildContext context) {
-    final batteryProvider = context.watch<BatteryProvider>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
@@ -70,7 +67,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WindowListener {
                 ),
                 child: Row(
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.battery_saver_rounded,
                       color: FluentTheme.accentColor,
                       size: 20,
@@ -109,31 +106,31 @@ class _DashboardScreenState extends State<DashboardScreen> with WindowListener {
             ),
 
             // Scrollable Main Content
-            Expanded(
+            const Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(20.0),
+                padding: EdgeInsets.all(20.0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     // Battery Status Card
-                    const BatteryStatusCard(),
-                    const SizedBox(height: 20),
+                    BatteryStatusCard(),
+                    SizedBox(height: 20),
 
                     // Battery Health Mode Cards
-                    const ModeSelectorCard(),
-                    const SizedBox(height: 20),
+                    ModeSelectorCard(),
+                    SizedBox(height: 20),
 
                     // Settings and Logs Side-By-Side
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         // Settings Card (Left)
-                        const Expanded(
+                        Expanded(
                           child: SettingsCard(),
                         ),
-                        const SizedBox(width: 16),
+                        SizedBox(width: 16),
                         // Logs Card (Right)
-                        const Expanded(
+                        Expanded(
                           child: LogsCard(),
                         ),
                       ],

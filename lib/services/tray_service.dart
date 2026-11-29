@@ -10,16 +10,16 @@ class TrayService with TrayListener {
   VoidCallback? _onDisablePerformanceMode;
   VoidCallback? _onExitApp;
 
+  bool _isInitialized = false;
   Timer? _flashTimer;
   bool _isFlashOn = false;
   bool _isFlashing = false;
 
   // Paths to icons
-  // Note: These must be configured in pubspec.yaml assets section
   static const String _normalIconPath = 'assets/app_icon.ico';
   static const String _alertIconPath = 'assets/app_icon_alert.ico';
   
-  // Windows-specific resource path if fallback is needed
+  // Windows-specific resource path fallback
   static const String _winIconPath = 'windows/runner/resources/app_icon.ico';
 
   Future<void> initTray({
@@ -36,10 +36,12 @@ class TrayService with TrayListener {
     _onExitApp = onExitApp;
 
     try {
-      trayManager.addListener(this);
+      if (!_isInitialized) {
+        trayManager.addListener(this);
+        _isInitialized = true;
+      }
       
-      // Set the initial icon
-      // If the custom asset is missing, tray_manager can fall back gracefully
+      // Set the initial icon using robust path resolution
       await _setIcon(_normalIconPath);
 
       // Create context menu
@@ -49,18 +51,45 @@ class TrayService with TrayListener {
     }
   }
 
+  String? _resolveIconPath(String path) {
+    try {
+      // 1. Direct file
+      final f = File(path);
+      if (f.existsSync()) return f.absolute.path;
+
+      // 2. Relative to executable parent (Release bundle)
+      final exeDir = File(Platform.resolvedExecutable).parent.path;
+      final candidates = [
+        '$exeDir\\$path',
+        '$exeDir\\data\\flutter_assets\\$path',
+        '$exeDir\\resources\\$path',
+        '$exeDir\\app_icon.ico',
+        '$exeDir\\data\\flutter_assets\\assets\\app_icon.ico',
+      ];
+      for (final c in candidates) {
+        if (File(c).existsSync()) return c;
+      }
+
+      // 3. Current working directory fallback
+      final cwdPath = '${Directory.current.path}\\$path';
+      if (File(cwdPath).existsSync()) return cwdPath;
+
+      // 4. Windows runner resources fallback
+      if (File(_winIconPath).existsSync()) return File(_winIconPath).absolute.path;
+    } catch (_) {}
+    return null;
+  }
+
   Future<void> _setIcon(String path) async {
     try {
-      if (await File(path).exists()) {
-        await trayManager.setIcon(path);
+      final resolved = _resolveIconPath(path);
+      if (resolved != null) {
+        await trayManager.setIcon(resolved);
       } else {
-        // Fallback to native Windows icon if asset is not found
-        await trayManager.setIcon(_winIconPath);
+        await trayManager.setIcon(path);
       }
-    } catch (_) {
-      try {
-        await trayManager.setIcon(_winIconPath);
-      } catch (_) {}
+    } catch (e) {
+      debugPrint('Error setting tray icon: $e');
     }
   }
 
@@ -113,19 +142,21 @@ class TrayService with TrayListener {
     _isFlashing = true;
     _isFlashOn = false;
 
+    _flashTimer?.cancel();
     _flashTimer = Timer.periodic(const Duration(milliseconds: 500), (timer) async {
-      _isFlashOn = !_isFlashOn;
-      if (_isFlashOn) {
-        await _setIcon(_alertIconPath);
-      } else {
-        await _setIcon(_normalIconPath);
+      if (!_isFlashing) {
+        timer.cancel();
+        return;
       }
+      _isFlashOn = !_isFlashOn;
+      await _setIcon(_isFlashOn ? _alertIconPath : _normalIconPath);
     });
   }
 
   void stopFlashing() {
     if (!Platform.isWindows || !_isFlashing) return;
     _isFlashing = false;
+    _isFlashOn = false;
     _flashTimer?.cancel();
     _flashTimer = null;
     _setIcon(_normalIconPath);

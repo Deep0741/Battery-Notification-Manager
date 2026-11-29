@@ -141,8 +141,8 @@ class BatteryStatusCard extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
                       color: isWarningActive
-                          ? FluentTheme.warningColor.withOpacity(0.1)
-                          : FluentTheme.accentColor.withOpacity(0.08),
+                          ? FluentTheme.warningColor.withValues(alpha: 0.1)
+                          : FluentTheme.accentColor.withValues(alpha: 0.08),
                       border: Border.all(
                         color: isWarningActive ? FluentTheme.warningColor : FluentTheme.accentColor,
                         width: 1.0,
@@ -175,7 +175,7 @@ class BatteryStatusCard extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: FluentTheme.successColor.withOpacity(0.1),
+                      color: FluentTheme.successColor.withValues(alpha: 0.1),
                       border: Border.all(color: FluentTheme.successColor, width: 1),
                       borderRadius: BorderRadius.circular(4),
                     ),

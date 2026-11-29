@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/constants.dart';
 import '../models/battery_mode.dart';
@@ -40,6 +39,15 @@ class StorageService {
 
   Future<void> setEnableSounds(bool value) async {
     await _prefs.setBool(AppConstants.keyEnableSounds, value);
+  }
+
+  // --- High-Intensity Alert ---
+  bool getHighIntensityAlert() {
+    return _prefs.getBool(AppConstants.keyHighIntensityAlert) ?? AppConstants.defaultHighIntensityAlert;
+  }
+
+  Future<void> setHighIntensityAlert(bool value) async {
+    await _prefs.setBool(AppConstants.keyHighIntensityAlert, value);
   }
 
   // --- Enable Notifications ---
